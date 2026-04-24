@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Time Calculator</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TimeCost" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #f1f5f9;
+      --card:        #ffffff;
+      --card-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+      --title:       #64748b;
+      --text:        #1e293b;
+      --text-muted:  #94a3b8;
+      --text-mid:    #475569;
+      --input-bg:    #f8fafc;
+      --input-border:#e2e8f0;
+      --badge-bg:    #f1f5f9;
+      --stop-bg:     #f1f5f9;
+      --stop-color:  #64748b;
+      --chevron:     #94a3b8;
+      --dot-idle:    #cbd5e1;
+    }
+
+    [data-theme="dark"] {
+      --bg:          #0f172a;
+      --card:        #1e293b;
+      --card-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.2);
+      --title:       #475569;
+      --text:        #f1f5f9;
+      --text-muted:  #475569;
+      --text-mid:    #94a3b8;
+      --input-bg:    #0f172a;
+      --input-border:#334155;
+      --badge-bg:    #0f172a;
+      --stop-bg:     #334155;
+      --stop-color:  #94a3b8;
+      --chevron:     #475569;
+      --dot-idle:    #334155;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Inter', -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+      gap: 1rem;
+      transition: background 0.25s;
+    }
+
+    /* ── Header ── */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 480px;
+      margin-bottom: 0.25rem;
+    }
+
+    .top-bar h1 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--title);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: color 0.25s;
+    }
+
+    /* ── Theme toggle ── */
+    #theme-toggle {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 50%;
+      border: none;
+      background: var(--card);
+      box-shadow: var(--card-shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.25s, box-shadow 0.25s;
+      padding: 0;
+      min-width: unset;
+    }
+
+    #theme-toggle:hover {
+      transform: scale(1.08);
+    }
+
+    #theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    .icon-sun, .icon-moon {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      transition: color 0.25s;
+    }
+
+    [data-theme="light"] .icon-moon { display: none; }
+    [data-theme="dark"]  .icon-sun  { display: none; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border-radius: 1.25rem;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--card-shadow);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    /* ── Settings ── */
+    .settings-card {
+      padding: 1.25rem 1.5rem;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.35rem;
+      transition: color 0.25s;
+    }
+
+    input[type="number"], select, input[type="time"] {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1.5px solid var(--input-border);
+      border-radius: 0.6rem;
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--input-bg);
+      appearance: none;
+      outline: none;
+      transition: border-color 0.15s, background 0.25s, color 0.25s;
+    }
+
+    input[type="number"]:focus, select:focus, input[type="time"]:focus {
+      border-color: #3b82f6;
+    }
+
+    .select-wrapper {
+      position: relative;
+    }
+
+    .select-wrapper::after {
+      content: '';
+      position: absolute;
+      right: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid var(--chevron);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.25s;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 1rem;
+      height: 1rem;
+      cursor: pointer;
+      accent-color: #3b82f6;
+    }
+
+    .custom-time-row {
+      margin-top: 0.875rem;
+      display: none;
+    }
+
+    .custom-time-row.visible {
+      display: block;
+    }
+
+    /* ── Hero display ── */
+    .display-card {
+      padding: 2rem 1.5rem 1.75rem;
+      text-align: center;
+    }
+
+    .rate-badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--badge-bg);
+      border-radius: 99px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 1.75rem;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .cost-section {
+      margin-bottom: 1rem;
+    }
+
+    .cost-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.3rem;
+      transition: color 0.25s;
+    }
+
+    #cost-display {
+      font-size: clamp(3rem, 14vw, 4.5rem);
+      font-weight: 800;
+      color: #16a34a;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    [data-theme="dark"] #cost-display {
+      color: #4ade80;
+    }
+
+    .timer-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      margin-bottom: 2rem;
+    }
+
+    .timer-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dot-idle);
+      flex-shrink: 0;
+      transition: background 0.25s;
+    }
+
+    .timer-dot.active {
+      background: #3b82f6;
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.25; }
+    }
+
+    #timer-display {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transition: color 0.25s;
+    }
+
+    #timer-display.active {
+      color: #3b82f6;
+    }
+
+    /* ── Buttons ── */
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.7rem 1.75rem;
+      border-radius: 99px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.1s, box-shadow 0.15s, background 0.15s, color 0.15s, opacity 0.15s;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+
+    #btn-start {
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37,99,235,0.35);
+      min-width: 120px;
+    }
+
+    #btn-start:hover:not(:disabled) {
+      background: #1d4ed8;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.45);
+    }
+
+    #btn-stop {
+      background: var(--stop-bg);
+      color: var(--stop-color);
+      min-width: 120px;
+    }
+
+    #btn-stop:hover:not(:disabled) {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    [data-theme="dark"] #btn-stop:hover:not(:disabled) {
+      background: #450a0a;
+      color: #f87171;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    #btn-reset {
+      background: none;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 0.4rem 0.75rem;
+      border-radius: 99px;
+      min-width: unset;
+      display: none;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    #btn-reset.visible {
+      display: flex;
+    }
+
+    #btn-reset:hover {
+      color: var(--text-mid);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <h1>Time Calculator</h1>
+    <button id="theme-toggle" title="Toggle dark mode">
+      <!-- Sun -->
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1" x2="12" y2="3"/>
+        <line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/>
+        <line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+      <!-- Moon -->
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Settings -->
+  <div class="card settings-card">
+    <div class="settings-row">
+      <div>
+        <label class="field-label" for="rate">Rate (€)</label>
+        <input type="number" id="rate" value="25" min="0" step="0.5" />
+      </div>
+      <div>
+        <label class="field-label" for="unit">Per</label>
+        <div class="select-wrapper">
+          <select id="unit">
+            <option value="hour">Hour</option>
+            <option value="minute">Minute</option>
+            <option value="second">Second</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="custom-time-toggle" />
+      Set custom start time
+    </label>
+
+    <div class="custom-time-row" id="custom-time-row">
+      <label class="field-label" for="start-time">Start time</label>
+      <input type="time" id="start-time" step="1" />
+    </div>
+  </div>
+
+  <!-- Hero display -->
+  <div class="card display-card">
+    <div class="rate-badge" id="rate-display">25,00 € / hr</div>
+
+    <div class="cost-section">
+      <div class="cost-label">Total Cost</div>
+      <div id="cost-display">0,00 €</div>
+    </div>
+
+    <div class="timer-section">
+      <div class="timer-dot" id="timer-dot"></div>
+      <div id="timer-display">00:00:00</div>
+    </div>
+
+    <div class="buttons">
+      <button id="btn-start">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Start
+      </button>
+      <button id="btn-stop" disabled>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+        Stop
+      </button>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:0.75rem;">
+      <button id="btn-reset">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+        &nbsp;Reset
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const html           = document.documentElement;
+    const themeToggle    = document.getElementById('theme-toggle');
+    const rateInput      = document.getElementById('rate');
+    const unitSelect     = document.getElementById('unit');
+    const customToggle   = document.getElementById('custom-time-toggle');
+    const customRow      = document.getElementById('custom-time-row');
+    const startTimeInput = document.getElementById('start-time');
+    const rateDisplay    = document.getElementById('rate-display');
+    const timerDisplay   = document.getElementById('timer-display');
+    const costDisplay    = document.getElementById('cost-display');
+    const timerDot       = document.getElementById('timer-dot');
+    const btnStart       = document.getElementById('btn-start');
+    const btnStop        = document.getElementById('btn-stop');
+    const btnReset       = document.getElementById('btn-reset');
+
+    let intervalId = null;
+    let startEpoch = null;
+
+    // ── Theme ──
+    const saved = localStorage.getItem('theme') || 'light';
+    html.setAttribute('data-theme', saved);
+
+    themeToggle.addEventListener('click', () => {
+      const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    });
+
+    // ── Timer ──
+    const unitLabels = { hour: 'hr', minute: 'min', second: 'sec' };
+
+    function fmt(n) {
+      return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updateRateDisplay() {
+      const rate = parseFloat(rateInput.value) || 0;
+      rateDisplay.textContent = `${fmt(rate)} € / ${unitLabels[unitSelect.value]}`;
+    }
+
+    function computeCost(seconds) {
+      const rate = parseFloat(rateInput.value) || 0;
+      const divisors = { hour: 3600, minute: 60, second: 1 };
+      return (seconds / divisors[unitSelect.value]) * rate;
+    }
+
+    function formatTime(s) {
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return [h, m, sec].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function tick() {
+      const elapsed = Math.floor((Date.now() - startEpoch) / 1000);
+      timerDisplay.textContent = formatTime(elapsed);
+      costDisplay.textContent  = fmt(computeCost(elapsed)) + ' €';
+    }
+
+    function start() {
+      if (customToggle.checked && startTimeInput.value) {
+        const [hh, mm, ss] = (startTimeInput.value + ':00').split(':').map(Number);
+        const now = new Date();
+        const custom = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, ss || 0);
+        startEpoch = custom > now ? now.getTime() : custom.getTime();
+      } else {
+        startEpoch = Date.now();
+      }
+      tick();
+      intervalId = setInterval(tick, 1000);
+      timerDisplay.classList.add('active');
+      timerDot.classList.add('active');
+      btnStart.disabled = true;
+      btnStop.disabled  = false;
+      rateInput.disabled = true;
+      unitSelect.disabled = true;
+      customToggle.disabled = true;
+      startTimeInput.disabled = true;
+    }
+
+    function stop() {
+      clearInterval(intervalId);
+      intervalId = null;
+      timerDisplay.classList.remove('active');
+      timerDot.classList.remove('active');
+      btnStart.disabled = false;
+      btnStop.disabled  = true;
+      btnReset.classList.add('visible');
+      rateInput.disabled = false;
+      unitSelect.disabled = false;
+      customToggle.disabled = false;
+      startTimeInput.disabled = false;
+    }
+
+    function reset() {
+      startEpoch = null;
+      timerDisplay.textContent = '00:00:00';
+      costDisplay.textContent  = '0,00 €';
+      btnReset.classList.remove('visible');
+    }
+
+    customToggle.addEventListener('change', () => {
+      customRow.classList.toggle('visible', customToggle.checked);
+      if (customToggle.checked && !startTimeInput.value)
+        startTimeInput.value = new Date().toTimeString().slice(0, 8);
+    });
+
+    rateInput.addEventListener('input', updateRateDisplay);
+    unitSelect.addEventListener('change', updateRateDisplay);
+    btnStart.addEventListener('click', start);
+    btnStop.addEventListener('click', stop);
+    btnReset.addEventListener('click', reset);
+
+    if ('serviceWorker' in navigator)
+      navigator.serviceWorker.register('sw.js');
+
+    updateRateDisplay();
+  </script>
+</body>
+</html>
